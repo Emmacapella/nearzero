@@ -1,37 +1,46 @@
 # Health
 
-Whether the control plane is up, which version it is running, and whether its database answers. This is the address uptime monitors point at. The [conventions](README.md#conventions) apply, except that this endpoint needs no sign-in.
+Whether Nearzero is up, which version it runs, and whether its database answers. This is the address for an uptime monitor.
 
-## Who may call it
+Conventions (errors, `Cache-Control: no-store`) are those of [identity.md](identity.md).
+
+## Who may do what
 
 | Action | Who |
 | --- | --- |
-| Check the control plane's health | Anyone; no sign-in and no workspace |
+| Read the health of Nearzero | Anyone: no sign-in and no workspace |
 
-## The endpoint
+## Endpoint
+
+The addresses here are whole: the second one is outside `/api/v1`.
 
 | Endpoint | Request | Response |
 | --- | --- | --- |
-| `GET /health` | — | `{ status, version, checks: { database } }`: `200` with `status: "ok"` and `database: "ok"` when the database answers, `503` with `status: "degraded"` and `database: "unreachable"` when it does not |
-| `GET /api/health` | — | The same answer at the API's own address |
+| `GET /api/v1/health` | | `{ status, version, checks: { database } }`: 200 with `status: "ok"` and `database: "ok"` when the database answers, 503 with `status: "degraded"` and `database: "unreachable"` when it doesn't |
+| `GET /api/health` | | The same answer. Point uptime monitors here, at the console's address: `https://<your console>/api/health` |
 
-- The check is a real one, not just that the process is alive: the control plane asks its database to answer `select 1` and waits at most 2 seconds. If the database does not answer in time, the endpoint answers `503` rather than reporting the control plane healthy.
-- `version` is the version of the control plane that answered, for example `"1.4.17"`.
-- The answer is never cached: it carries `Cache-Control: no-store`, so a monitor always sees the control plane as it is now.
-- Nothing is read from or stored in any workspace, and the answer says nothing about any workspace, service or user.
+- The control plane asks its database `select 1` and waits at most 2 seconds, so a process that runs without its database isn't reported as healthy.
+- `version` is the version that answered.
+- The answer is never cached (`Cache-Control: no-store`) and says nothing about any workspace, service or person.
 
-A healthy control plane answers:
+When all is well:
 
 ```json
 { "status": "ok", "version": "1.4.17", "checks": { "database": "ok" } }
 ```
 
-When its database does not answer, the same address answers `503`:
+When the database doesn't answer, with status 503:
 
 ```json
 { "status": "degraded", "version": "1.4.17", "checks": { "database": "unreachable" } }
 ```
 
+When the console runs but can't reach the control plane within 5 seconds, `/api/health` answers for it, with status 503 and no version:
+
+```json
+{ "status": "unreachable", "checks": { "control": "unreachable" } }
+```
+
 ## Code map
 
-The routes and the database check are in `app.ts` (`databaseIsReachable`); the answer's shape is `healthResponseSchema` in `schemas.ts`. Covered by `app.test.ts`.
+`apps/control/src/app.ts` (both routes), `databaseIsReachable` in `apps/control/src/db/database.ts`, `healthResponseSchema` in `packages/shared/src/http.ts`, and the console's own `/api/health` in `apps/console/src/pages/api/health.ts`. Tests: `apps/control/test/app.test.ts`.

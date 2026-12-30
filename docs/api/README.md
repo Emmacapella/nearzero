@@ -18,7 +18,7 @@ Errors, session cookies, and `Cache-Control: no-store` conventions are defined i
 | [domains.md](domains.md) | Domains, hostnames, TLS certificates, managed DNS, and the console address. |
 | [firewall.md](firewall.md) | Per-server draft and published firewall rules applied by the runner to Traefik. |
 | [git-providers.md](git-providers.md) | Connected GitHub, GitLab, Bitbucket, and Gitea accounts, remote reads, provider sources, and push deploys. |
-| [health.md](health.md) | Whether the control plane is up, its version, and whether its database answers; the address uptime monitors point at. |
+| [health.md](health.md) | Whether Nearzero is up, its version, and whether its database answers: the address for uptime monitors. |
 | [identity.md](identity.md) | Sign-in, registration, two-factor auth, workspaces, members, invitations, access policies, and API keys. |
 | [migration.md](migration.md) | Exporting, importing, rolling back, and finalizing a 0.1.x install upgrade to 1.0. |
 | [monitoring.md](monitoring.md) | Server CPU, memory, disk, and uptime charts plus threshold alerts. |
