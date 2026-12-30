@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { SQL, type Subprocess } from "bun";
+import { findPortProblems } from "./dev-ports.ts";
 
 /**
  * `bun run dev`: starts the control plane on 4100 and the console on 4400 against the
@@ -53,6 +54,15 @@ function launch(name: string, command: string[], env: Record<string, string>): S
   void prefixLines(child.stdout, label, process.stdout);
   void prefixLines(child.stderr, label, process.stderr);
   return child;
+}
+
+const portProblems = await findPortProblems([
+  { label: "control plane", setting: "NEARZERO_CONTROL_PORT", value: CONTROL_PORT },
+  { label: "console", setting: "NEARZERO_CONSOLE_PORT", value: CONSOLE_PORT },
+]);
+if (portProblems.length > 0) {
+  for (const problem of portProblems) console.error(problem);
+  process.exit(1);
 }
 
 await checkDatabase();
