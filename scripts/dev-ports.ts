@@ -16,17 +16,26 @@ export interface DevPort {
   value: string;
 }
 
-function portIsTaken(port: number): Promise<boolean> {
-  return new Promise((resolve, reject) => {
+/**
+ * Where another program can hold the port. macOS lets 127.0.0.1 be taken beside a program that
+ * listens on every address, yet the console's server sees that one and moves to the next port.
+ */
+const HOSTS = ["127.0.0.1", "0.0.0.0", "::"];
+
+/** Any other error, such as no IPv6 or a port only root may use, is left for the server to say. */
+function isTakenOn(port: number, host: string): Promise<boolean> {
+  return new Promise((resolve) => {
     const server = createServer();
-    server.once("error", (error: NodeJS.ErrnoException) => {
-      if (error.code === "EADDRINUSE") resolve(true);
-      else reject(error);
-    });
-    server.listen(port, "127.0.0.1", () => {
+    server.once("error", (error: NodeJS.ErrnoException) => resolve(error.code === "EADDRINUSE"));
+    server.listen({ port, host, ipv6Only: host === "::" }, () => {
       server.close(() => resolve(false));
     });
   });
+}
+
+async function portIsTaken(port: number): Promise<boolean> {
+  for (const host of HOSTS) if (await isTakenOn(port, host)) return true;
+  return false;
 }
 
 /** One message per problem, each saying what is wrong and what to do next. */
@@ -53,7 +62,7 @@ export async function findPortProblems(ports: DevPort[]): Promise<string[]> {
     seen.set(port, entry);
     if (await portIsTaken(port)) {
       problems.push(
-        `Port ${port} (${entry.label}) is already in use on 127.0.0.1. ` +
+        `Port ${port} (${entry.label}) is already in use. ` +
           `Stop what is using it, or pick another port with ${entry.setting}, ` +
           `for example ${entry.setting}=${port + 1} bun run dev.`,
       );
